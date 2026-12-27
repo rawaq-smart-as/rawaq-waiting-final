@@ -363,6 +363,7 @@ function renderScores(){
 function addPts(i,n){
   teams[i].pts+=n;
   log.push({time:new Date().toLocaleTimeString('ar-SA'),team:teams[i].name,pts:n});
+  pSave();
   renderAll();
   const el=$('team'+i); if(el){el.classList.add('bump');setTimeout(()=>el.classList.remove('bump'),300);}
   if(n>=2)burst();
@@ -2024,6 +2025,8 @@ function renderFatima(){
    <div class="row"><button class="btn" onclick="makeQuestions()">✨ أنشئ أسئلة</button><button class="btn" onclick="makeWords()">🔤 اقترح كلمات للحروف</button><button class="btn ghost" onclick="suggestNext()">💡 اقتراح للحصة التالية</button></div><div class="hint" id="nout"></div></details></div>`;
   const cc=$('fchat');if(cc)cc.scrollTop=cc.scrollHeight;}
 pLoad();renderAll();renderSched();renderReports();renderFatima();pillUpd();setInterval(pSave,2000);window.addEventListener('beforeunload',pSave);
+/* أجهزة iPad والجوال لا تطلق beforeunload دائمًا عند إغلاق الصفحة */
+window.addEventListener('pagehide',pSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')pSave();});
 </script>
 </body>
 </html>
