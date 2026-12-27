@@ -37,11 +37,11 @@ textarea{min-height:110px;resize:vertical}
 .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
 .team{border-radius:20px;padding:14px 16px;background:linear-gradient(160deg,#fff,var(--mint));border:1px solid var(--line);position:relative;overflow:hidden}
 .team .pts{font-size:34px;font-weight:800;color:var(--teal);transition:transform .3s}
-.team.bump .pts{transform:scale(1.25)}
+.team.bump .pts{transform:none}
 .team .bar{height:6px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}
 .team .bar span{display:block;height:100%;background:var(--amber);width:0;transition:width .6s}
 .team input{margin-top:6px;padding:7px 10px;font-size:14px}
-.stage{display:none;animation:fade .45s ease}
+.stage{display:none}
 .stage.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .q{font-size:21px;font-weight:700;line-height:1.7;background:var(--mint);border-radius:20px;padding:18px;margin:6px 0 14px}
@@ -105,12 +105,12 @@ textarea{min-height:110px;resize:vertical}
 .panel{border-radius:30px}
 @media(max-width:760px){.heroin{flex-direction:column;text-align:center}.vision{grid-template-columns:1fr}.logoBox img{height:120px}.hero .meta{justify-content:center}}
 .btn:active,.opt:active,.tab:active,.bcell:active{transform:scale(.95)}
-.bub{position:absolute;bottom:-40px;border-radius:50%;background:rgba(255,255,255,.14);animation:rise linear infinite;pointer-events:none}
+.bub{display:none}
 @keyframes rise{to{transform:translateY(-420px);opacity:0}}
 .ovl{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#0f7c74,#043f3c);padding:20px;text-align:center;color:#fff;overflow:auto}
-.ovl.show{display:flex;animation:fade .5s ease}
+.ovl.show{display:flex}
 .ovl .card{max-width:560px;width:100%}
-.ovl .lg{background:#fff;border-radius:32px;padding:12px 18px;display:inline-block;box-shadow:0 18px 40px rgba(0,0,0,.3);animation:pop 2.4s ease-in-out infinite}
+.ovl .lg{background:#fff;border-radius:32px;padding:12px 18px;display:inline-block;box-shadow:0 18px 40px rgba(0,0,0,.3)}
 .ovl .lg img{height:170px;display:block}
 @keyframes pop{50%{transform:translateY(-8px) rotate(-1.5deg)}}
 .ovl h2{font-size:30px;margin:18px 0 6px}
@@ -328,7 +328,8 @@ const $=id=>document.getElementById(id);
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function clean(w){return w.replace(/[^\u0600-\u06FF]/g,'');}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
-function burst(){const e=['🎉','⭐','✨','🌟','🎊'];for(let i=0;i<24;i++){const s=document.createElement('span');s.className='confetti';s.textContent=e[i%e.length];s.style.left=Math.random()*100+'vw';s.style.animationDelay=(Math.random()*.4)+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2200);}}
+/* عُطّل التساقط المتحرك (القصاصات) لإزالة أي وميض أثناء العمل */
+function burst(){}
 function teamSelect(id){const prev=$(id)?$(id).value:'0';return `<select id="${id}">${teams.map((t,i)=>`<option value="${i}" ${String(i)===prev?'selected':''}>${t.name}</option>`).join('')}</select>`;}
 
 function tab(id){
