@@ -401,8 +401,11 @@ function playPodcast(){
 }
 
 /* جدول الحصص اليومي: كل معلمة تعدّل حصتها فقط */
-let sched=[], archives=[], schedEvidence=[], activeRow=-1, mgrMode=false;
+let sched=[], archives=[], schedEvidence=[], activeRow=-1, mgrMode=false, adminOpen=false;
 function owned(r){return mgrMode || (!!r.teacher && r.teacher===$('teacher').value.trim());}
+function escH(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toggleAdmin(){adminOpen=!adminOpen; if(!adminOpen){mgrMode=false;} renderSched();}
+function setMgr(v){mgrMode=!!v; renderSched();}
 function renderSched(){
   const rows=sched.map((r,i)=>{const ok=owned(r); return `<div class="panel" style="padding:14px;margin-top:8px;${activeRow===i?'border:2px solid var(--amber)':''}">
       <div class="row" style="justify-content:space-between"><b>الحصة ${r.p} · ${r.cls}</b>${ok?'<span class="chip" style="background:var(--mint);color:var(--deep);border-color:var(--line)">حصتكِ</span>':'<span style="color:var(--muted)">🔒 حصة مقفلة</span>'}</div>
@@ -410,25 +413,37 @@ function renderSched(){
       <div class="row">
         <button class="btn amber" ${ok?'':'disabled'} onclick="startRow(${i})">▶ ابدأ الحصة (45د)</button>
         <button class="btn" ${ok?'':'disabled'} onclick="docRow(${i})">🎖️ توثيق شاهد</button>
+        <button class="btn" ${ok?'':'disabled'} onclick="endRow(${i})">🏁 إنهاء الحصة والتقرير</button>
         <button class="btn ghost" onclick="infoRow(${i})">📊 إنفوجرافيك الحصة</button>
         ${ok?`<button class="btn ghost" onclick="removeRow(${i})">🗑️ حذف</button>`:''}
       </div></div>`;}).join('');
-  $('sched').innerHTML=`<h3 style="margin:0 0 6px;color:var(--deep)">📅 جدول الحصص اليومي</h3>
-    <p class="hint" style="margin-top:0">كل معلمة تعدّل حصتها فقط، والمديرة تفعّل «وضع المديرة» لتعديل الكل.</p>
-    <div class="row"><label style="display:flex;gap:6px;align-items:center;color:var(--deep);font-weight:700"><input type="checkbox" id="mgr" ${mgrMode?'checked':''} onchange="mgrMode=this.checked;renderSched()" style="width:auto"> وضع المديرة</label></div>
+  const me=($('teacher').value||'').trim();
+  const mine=archives.map((a,k)=>({a,k})).filter(x=>x.a.evidence&&x.a.rows&&x.a.rows[0]&&(mgrMode||x.a.rows[0].teacher===me)).reverse();
+  const admin=adminOpen?`<div class="panel" id="adminbox" style="padding:14px;margin-top:12px;border:2px solid var(--amber)">
+      <b style="color:var(--deep)">🔐 لوحة الإدارة</b>
+      <div class="row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--deep);font-weight:700"><input type="checkbox" id="mgr" ${mgrMode?'checked':''} onchange="setMgr(this.checked)" style="width:auto"> وضع المديرة (تعديل كل الحصص)</label></div>
+      <div class="panel" style="padding:14px;margin-top:12px"><b>ملفات الإدارة</b>
+        <ul class="hint" style="margin:6px 0 0;padding-inline-start:18px"><li>خطة الإطار التنظيمي لحصص الانتظار</li><li>مكتبة نافس</li><li>نموذج تدريب نافس للصف الثالث المتوسط (بانتظار التأكيد)</li><li>تدريبات نافس للعلوم</li><li>توقيت الحصص الشتوي 1448ه</li></ul>
+        <span class="hint">الروابط بانتظار إضافتها.</span></div>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="archiveDay()">💾 حفظ وأرشفة الجدول كاملًا</button><span class="hint">أرشيف هذه الجلسة: ${archives.length} نسخة</span></div>
+    </div>`:'';
+  $('sched').innerHTML=`<div class="row noprint" style="justify-content:space-between;align-items:center">
+      <h3 style="margin:0;color:var(--deep)">📅 جدول الحصص اليومي</h3>
+      <button class="btn ghost" aria-expanded="${adminOpen}" aria-controls="adminbox" onclick="toggleAdmin()">${mgrMode?'🔓':'🔐'} للإدارة</button>
+    </div>
+    <p class="hint" style="margin-top:6px">اكتبي اسمكِ والصف والنشاط ثم أضيفي حصتكِ. بعد انتهاء الحصة اضغطي «إنهاء الحصة والتقرير» لتحصلي على التقرير والشواهد وتُحفظ في الأرشيف.</p>
     <div class="row" style="margin-top:10px">
-      <select id="sp">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">الحصة ${n}</option>`).join('')}</select>
-      <input id="st" placeholder="المعلمة المنتظرة" style="max-width:200px">
+      <select id="sp" aria-label="رقم الحصة">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}">الحصة ${n}</option>`).join('')}</select>
+      <input id="st" placeholder="اسم المعلمة" value="${escH(me)}" style="max-width:200px">
       <input id="sc" placeholder="الصف والفصل" style="max-width:180px">
       <input id="sa" placeholder="النشاط أو المادة" style="max-width:200px">
       <button class="btn" onclick="addRow()">+ إضافة للجدول</button>
     </div>
     ${rows||'<p class="hint">لا توجد حصص بعد.</p>'}
     <div id="schedInfo"></div>
-    <div class="panel" style="padding:14px;margin-top:12px"><b>ملفات الإدارة</b>
-      <ul class="hint" style="margin:6px 0 0;padding-inline-start:18px"><li>خطة الإطار التنظيمي لحصص الانتظار</li><li>مكتبة نافس</li><li>نموذج تدريب نافس للصف الثالث المتوسط (بانتظار التأكيد)</li><li>تدريبات نافس للعلوم</li><li>توقيت الحصص الشتوي 1448ه</li></ul>
-      <span class="hint">الروابط بانتظار إضافتها.</span></div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="archiveDay()">💾 حفظ وأرشفة الجدول</button><span class="hint">أرشيف هذه الجلسة: ${archives.length} نسخة</span></div>`;
+    ${mine.length?`<div class="panel noprint" style="padding:14px;margin-top:12px"><b>📁 أرشيف الحصص المنتهية</b>
+      ${mine.map(({a,k})=>`<div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><span>${escH(a.date)} · الحصة ${escH(a.rows[0].p)} · ${escH(a.rows[0].teacher)} · ${escH(a.rows[0].cls)}</span><button class="btn ghost" onclick="showReport(${k})">عرض التقرير</button></div>`).join('')}</div>`:''}
+    ${admin}`;
 }
 function addRow(){
   const p=+$('sp').value, t=$('st').value.trim(), c=$('sc').value.trim(), a=$('sa').value.trim();
@@ -453,6 +468,35 @@ function infoRow(i){
   $('schedInfo').innerHTML=`<div class="panel" style="padding:14px;margin-top:10px;border:2px dashed var(--teal)"><b>إنفوجرافيك الحصة ${r.p}</b>
     <div style="color:var(--muted)">المعلمة: ${r.teacher} · الصف: ${r.cls} · النشاط: ${r.act||'—'}</div>
     ${list.length?list.map(e=>`<div style="margin-top:6px">🎖️ ${e.time} — ${e.pts}</div>`).join(''):'<div class="hint">لا توجد شواهد لهذه الحصة بعد.</div>'}</div>`;
+}
+function endRow(i){
+  const r=sched[i]; if(!r||!owned(r))return;
+  const wasActive=activeRow===i&&!!start;
+  const mins=wasActive?Math.max(1,Math.round((Date.now()-start.getTime())/60000)):0;
+  const evidence=schedEvidence.filter(e=>e.p===r.p&&e.teacher===r.teacher).map(e=>({...e}));
+  const pts=teams.map(t=>t.name+': '+t.pts).join(' · ');
+  if(wasActive){
+    clearInterval(timerId); timerId=null; start=null;
+    $('clock').firstChild.textContent=String(Math.max(5,+$('dur').value||45)).padStart(2,'0')+':00';
+    $('clockNote').textContent='لم تبدأ الحصة بعد'; $('prog').style.width='0%';
+  }
+  archives.push({date:new Date().toLocaleString('ar-SA'),rows:[{...r}],evidence,mins,pts});
+  const k=archives.length-1;
+  sched.splice(i,1); activeRow=-1;
+  renderSched(); showReport(k);
+  toast('أُنهيت الحصة وحُفظ التقرير في الأرشيف');
+}
+function showReport(k){
+  const a=archives[k]; if(!a||!a.rows||!a.rows[0])return;
+  const r=a.rows[0], ev=a.evidence||[];
+  $('schedInfo').innerHTML=`<div class="panel" style="padding:14px;margin-top:10px;border:2px dashed var(--teal)"><b>📄 تقرير الحصة ${escH(r.p)}</b>
+    <div style="color:var(--muted);margin-top:6px">المعلمة: ${escH(r.teacher)} · الصف: ${escH(r.cls)} · النشاط: ${escH(r.act)||'—'}</div>
+    <div style="color:var(--muted)">التاريخ: ${escH(a.date)}${a.mins?' · المدة: '+escH(a.mins)+' دقيقة':''}</div>
+    ${a.pts?`<div style="margin-top:6px">نقاط الفرق: ${escH(a.pts)}</div>`:''}
+    <div style="margin-top:8px"><b>الشواهد (${ev.length})</b></div>
+    ${ev.length?ev.map(e=>`<div style="margin-top:4px">🎖️ ${escH(e.time)} — ${escH(e.pts)}</div>`).join(''):'<div class="hint">لم تُوثَّق شواهد لهذه الحصة.</div>'}
+    <div class="row noprint" style="margin-top:10px"><button class="btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div></div>`;
+  $('schedInfo').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function archiveDay(){
   if(!sched.length){toast('لا توجد حصص لحفظها');return;}
